@@ -1,0 +1,16 @@
+venv/
+__pycache__/
+*.pyc
+.git/
+.gitignore
+.env
+*.log
+.pytest_cache/
+.coverage
+.env.*
+!.env.example
+htmlcov/
+.idea/
+.vscode/
+
+.venv/

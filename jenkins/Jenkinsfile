@@ -51,6 +51,42 @@ pipeline {
         '''
     }
 }
+            stage('Container Health Check') {
+            steps {
+                sh '''
+                    CONTAINER_NAME="devsecops-ci-test-${BUILD_NUMBER}"
+
+                    docker rm -f "$CONTAINER_NAME" 2>/dev/null || true
+
+                    cleanup() {
+                        docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
+                    }
+                    trap cleanup EXIT
+
+                    docker run -d --name "$CONTAINER_NAME" ${APP_NAME}:${IMAGE_TAG}
+
+                    for i in $(seq 1 30); do
+                        STATUS=$(docker inspect --format='{{.State.Health.Status}}' "$CONTAINER_NAME" 2>/dev/null || true)
+
+                        if [ "$STATUS" = "healthy" ]; then
+                            echo "Container is healthy!"
+                            exit 0
+                        fi
+
+                        if [ "$STATUS" = "unhealthy" ]; then
+                            docker logs "$CONTAINER_NAME"
+                            exit 1
+                        fi
+
+                        sleep 2
+                    done
+
+                    docker logs "$CONTAINER_NAME"
+                    echo "Container health check timed out!"
+                    exit 1
+                '''
+            }
+        }
     }
 
 
